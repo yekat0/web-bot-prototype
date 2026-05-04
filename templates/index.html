@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Прототип чат-бота водителя</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f3f5f7;
+            color: #1f2d3d;
+        }
+
+        .page {
+            max-width: 1200px;
+            margin: 30px auto;
+            display: grid;
+            grid-template-columns: 1fr 1.4fr;
+            gap: 24px;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+            padding: 22px;
+        }
+
+        h1, h2 {
+            margin-top: 0;
+            color: #233142;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 14px;
+        }
+
+        .status-assigned {
+            background: #e8f1ff;
+            color: #1d4ed8;
+        }
+
+        .status-progress {
+            background: #fff4db;
+            color: #b26a00;
+        }
+
+        .status-done {
+            background: #e7f8ec;
+            color: #15803d;
+        }
+
+        .info-row {
+            margin-bottom: 10px;
+            line-height: 1.45;
+        }
+
+        .label {
+            font-weight: bold;
+            color: #4b5563;
+        }
+
+        .chat-box {
+            background: #f8fafc;
+            border: 1px solid #e3e8ef;
+            border-radius: 14px;
+            padding: 16px;
+            min-height: 420px;
+            max-height: 420px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .message-row {
+            display: flex;
+        }
+
+        .message-row.bot {
+            justify-content: flex-start;
+        }
+
+        .message-row.user {
+            justify-content: flex-end;
+        }
+
+        .bubble {
+            max-width: 75%;
+            padding: 12px 14px;
+            border-radius: 16px;
+            line-height: 1.45;
+            font-size: 14px;
+            white-space: pre-line;
+        }
+
+        .bot .bubble {
+            background: #edf2f7;
+            color: #243447;
+            border-bottom-left-radius: 5px;
+        }
+
+        .user .bubble {
+            background: #dbeafe;
+            color: #1e3a8a;
+            border-bottom-right-radius: 5px;
+        }
+
+        .controls {
+            margin-top: 18px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .controls a {
+            text-decoration: none;
+        }
+
+        button {
+            border: none;
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 14px;
+            cursor: pointer;
+            background: #2f6fed;
+            color: white;
+        }
+
+        button:hover {
+            opacity: 0.92;
+        }
+
+        .secondary {
+            background: #5b6472;
+        }
+
+        .muted {
+            margin-top: 16px;
+            color: #6b7280;
+            font-size: 13px;
+        }
+
+        .doc-row {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid #eceff3;
+            color: #4b5563;
+            line-height: 1.5;
+        }
+
+        .doc-ok {
+            color: #15803d;
+            font-weight: bold;
+        }
+
+        .doc-wait {
+            color: #9ca3af;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div class="card">
+            <h1>Перевозка</h1>
+
+            {% if state.transportation.status == "Назначена" %}
+                <div class="status-badge status-assigned">{{ state.transportation.status }}</div>
+            {% elif state.transportation.status == "Выполняется" %}
+                <div class="status-badge status-progress">{{ state.transportation.status }}</div>
+            {% else %}
+                <div class="status-badge status-done">{{ state.transportation.status }}</div>
+            {% endif %}
+
+            <div class="info-row"><span class="label">№ перевозки:</span> {{ state.transportation.id }}</div>
+            <div class="info-row"><span class="label">Дата:</span> {{ state.transportation.date }}</div>
+            <div class="info-row"><span class="label">Отправитель:</span> {{ state.transportation.sender }}</div>
+            <div class="info-row"><span class="label">Получатель:</span> {{ state.transportation.receiver }}</div>
+            <div class="info-row"><span class="label">Маршрут:</span> {{ state.transportation.route }}</div>
+            <div class="info-row"><span class="label">Материал:</span> {{ state.transportation.material }}</div>
+            <div class="info-row"><span class="label">Плановый объем:</span> {{ state.transportation.planned_volume }} тонн</div>
+            <div class="info-row"><span class="label">Остаток:</span> {{ state.transportation.remaining_volume }} тонн</div>
+
+            <hr>
+
+            <div class="info-row"><span class="label">Рейс:</span> {{ state.trip.id }}</div>
+            <div class="info-row"><span class="label">Автомобиль:</span> {{ state.trip.vehicle }}</div>
+            <div class="info-row"><span class="label">Водитель:</span> {{ state.trip.driver }}</div>
+            <div class="info-row"><span class="label">Статус рейса:</span> {{ state.trip.status }}</div>
+
+            <div class="doc-row">
+                <div>
+                    <span class="label">ТТН:</span>
+                    {% if state.flow.ttn_sent %}
+                        <span class="doc-ok">фото отправлено</span>
+                    {% else %}
+                        <span class="doc-wait">не отправлено</span>
+                    {% endif %}
+                </div>
+                <div>
+                    <span class="label">Весовая справка:</span>
+                    {% if state.flow.weight_sent %}
+                        <span class="doc-ok">фото отправлено</span>
+                    {% else %}
+                        <span class="doc-wait">не отправлено</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="muted">
+                Левая панель демонстрирует изменение состояния перевозки, рейса и сопроводительных документов.
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Чат-бот водителя</h2>
+
+            <div class="chat-box">
+                {% for m in state.messages %}
+                    <div class="message-row {{ m.sender }}">
+                        <div class="bubble">{{ m.text }}</div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="controls">
+                <a href="/my"><button>Мои перевозки</button></a>
+                <a href="/start"><button>Приступить к перевозке</button></a>
+                <a href="/finish"><button class="secondary">Завершить рейс</button></a>
+                <a href="/amount_20"><button class="secondary">Ввести 20 тонн</button></a>
+                <a href="/attach_photo"><button class="secondary">Прикрепить фото</button></a>
+            </div>
+
+            <div class="muted">
+                Прикрепление фото реализовано в упрощенном виде: первое нажатие "Прикрепить фото" соответствует отправке фото ТТН, второе - отправке фото весовой справки. Для демонстрации прототипа количество перевезенного материала задается фиксированным значением 20 тонн.
+            </div>
+        </div>
+    </div>
+</body>
+</html>
